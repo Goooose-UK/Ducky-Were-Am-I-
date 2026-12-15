@@ -107,6 +107,12 @@
             height: 100%;
             border: none;
         }
+
+        .accuracy-info {
+            font-size: 0.8rem;
+            color: #666;
+            margin-top: 0.5rem;
+        }
     </style>
 </head>
 <body>
@@ -115,6 +121,7 @@
         <button id="locateBtn">Find My Location</button>
         <div id="locationInfo" class="hidden">
             <p>Your IP: <span id="ipAddress"></span></p>
+            <p class="accuracy-info">(Note: IP-based location may be inaccurate)</p>
             <div id="mapContainer">
                 <iframe id="mapFrame" frameborder="0" scrolling="no" marginheight="0" marginwidth="0" src=""></iframe>
             </div>
@@ -130,35 +137,52 @@
             locateBtn.textContent = 'Locating...';
 
             try {
-                // Get IP address
-                const ipResponse = await fetch('https://api.ipify.org?format=json');
-                const ipData = await ipResponse.json();
-                const ipAddress = ipData.ip;
-                document.getElementById('ipAddress').textContent = ipAddress;
+                // First try to get exact location from browser
+                let position;
+                try {
+                    position = await new Promise((resolve, reject) => {
+                        navigator.geolocation.getCurrentPosition(resolve, reject, {
+                            enableHighAccuracy: true,
+                            timeout: 10000,
+                            maximumAge: 0
+                        });
+                    });
+                } catch (geoError) {
+                    console.log("Geolocation failed, falling back to IP:", geoError);
+                    // Fall back to IP geolocation
+                    const ipResponse = await fetch('https://api.ipify.org?format=json');
+                    const ipData = await ipResponse.json();
+                    const ipAddress = ipData.ip;
+                    document.getElementById('ipAddress').textContent = ipAddress;
 
-                // Get location data
-                const locationResponse = await fetch(`https://ipapi.co/${ipAddress}/json/`);
-                const locationData = await locationResponse.json();
+                    const locationResponse = await fetch(`https://ipapi.co/${ipAddress}/json/`);
+                    const locationData = await locationResponse.json();
 
-                if (!locationData.latitude || !locationData.longitude) {
-                    throw new Error('Location data unavailable');
+                    if (!locationData.latitude || !locationData.longitude) {
+                        throw new Error('Location data unavailable');
+                    }
+
+                    // Create Google Maps URL with IP-based location
+                    const mapUrl = `https://maps.google.com/maps?q=${locationData.latitude},${locationData.longitude}&z=14&output=embed`;
+                    document.getElementById('mapFrame').src = mapUrl;
+                    locationInfo.classList.remove('hidden');
+                    locateBtn.textContent = 'Find Again';
+                    return;
                 }
 
-                // Create Google Maps URL
-                const mapUrl = `https://maps.google.com/maps?q=${locationData.latitude},${locationData.longitude}&z=14&output=embed`;
+                // If we got here, we have exact location from browser
+                const { latitude, longitude } = position.coords;
+                document.getElementById('ipAddress').textContent = "Exact location (from browser)";
 
-                // Update iframe
+                // Create Google Maps URL with exact location
+                const mapUrl = `https://maps.google.com/maps?q=${latitude},${longitude}&z=16&output=embed`;
                 document.getElementById('mapFrame').src = mapUrl;
-
-                // Show location info
                 locationInfo.classList.remove('hidden');
-
-                // Update button
                 locateBtn.textContent = 'Find Again';
 
             } catch (error) {
                 console.error('Error:', error);
-                alert('Could not determine your location. Please try again later.');
+                alert('Could not determine your location. Please ensure location services are enabled.');
                 locateBtn.textContent = 'Try Again';
             } finally {
                 locateBtn.disabled = false;
