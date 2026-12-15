@@ -36,7 +36,7 @@
             border-radius: 12px;
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
             width: 90%;
-            max-width: 500px;
+            max-width: 800px;
             text-align: center;
         }
 
@@ -102,60 +102,74 @@
             color: #666;
         }
 
-        #mapContainer {
-            margin-top: 1.5rem;
-            width: 100%;
+        .maps-container {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .map-container {
+            flex: 1;
             height: 350px;
             border-radius: 8px;
             overflow: hidden;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
         }
 
-        #mapFrame {
+        .map-frame {
             width: 100%;
             height: 100%;
             border: none;
+        }
+
+        .vpn-warning {
+            color: #d32f2f;
+            font-weight: bold;
+            margin-top: 1rem;
+            display: none;
         }
     </style>
 </head>
 <body>
     <div class="container">
         <h1>Fun Stuff!</h1>
-        <button id="locateBtn">Cick me to see were you are! </button>
+        <button id="locateBtn">Click me to see where you are!</button>
+        <div id="vpnWarning" class="vpn-warning hidden">
+            Your using a VPN or Network Proxy
+        </div>
         <div id="locationInfo" class="hidden">
             <div class="info-row">Your IP: <span id="ipAddress"></span></div>
             <div class="info-row" id="locationSource">Location</div>
-            <div id="mapContainer">
-                <iframe id="mapFrame" frameborder="0" scrolling="no" marginheight="0" marginwidth="0" src=""></iframe>
+            <div class="maps-container">
+                <div id="realMapContainer" class="map-container">
+                    <iframe id="realMapFrame" class="map-frame" frameborder="0" scrolling="no" marginheight="0" marginwidth="0" src=""></iframe>
+                </div>
+                <div id="ipMapContainer" class="map-container">
+                    <iframe id="ipMapFrame" class="map-frame" frameborder="0" scrolling="no" marginheight="0" marginwidth="0" src=""></iframe>
+                </div>
             </div>
         </div>
 
-        <!-- New IP Location Section -->
+        <!-- IP Location Section -->
         <div id="ipLocationSection" class="hidden" style="margin-top: 2rem; padding: 1.5rem; border: 1px solid var(--border); border-radius: 8px; background-color: var(--light-gray); text-align: left;">
-            <div style="font-weight: bold; margin-bottom: 1rem; color: var(--primary);">🌐 Your IP Location</div>
+            <div style="font-weight: bold; margin-bottom: 1rem; color: var(--primary);">Your IP Location</div>
             <div class="info-row">IP: <span id="ipLocationIp"></span></div>
             <div class="info-row">Latitude: <span id="ipLatitude"></span></div>
             <div class="info-row">Longitude: <span id="ipLongitude"></span></div>
             <div class="info-row">Country: <span id="ipCountry"></span></div>
             <div class="info-row">City: <span id="ipCity"></span></div>
             <div class="info-row">Postcode: <span id="ipPostcode"></span></div>
-            <div id="ipMapContainer" style="margin-top: 1rem; width: 100%; height: 200px; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);">
-                <iframe id="ipMapFrame" style="width: 100%; height: 100%; border: none;" frameborder="0" scrolling="no" marginheight="0" marginwidth="0" src=""></iframe>
-            </div>
         </div>
 
-        <!-- New Real Location Section -->
+        <!-- Real Location Section -->
         <div id="realLocationSection" class="hidden" style="margin-top: 2rem; padding: 1.5rem; border: 1px solid var(--border); border-radius: 8px; background-color: var(--light-gray); text-align: left;">
-            <div style="font-weight: bold; margin-bottom: 1rem; color: var(--primary);">📍 Your Real Location</div>
+            <div style="font-weight: bold; margin-bottom: 1rem; color: var(--primary);">Your Real Location</div>
             <div class="info-row">IP: <span id="realIpAddress"></span></div>
             <div class="info-row">Latitude: <span id="realLatitude"></span></div>
             <div class="info-row">Longitude: <span id="realLongitude"></span></div>
             <div class="info-row">Accuracy: <span id="realAccuracy"></span>m</div>
             <div class="info-row">Address: <span id="realAddress"></span></div>
             <div class="info-row">Postcode: <span id="realPostcode"></span></div>
-            <div id="realMapContainer" style="margin-top: 1rem; width: 100%; height: 200px; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);">
-                <iframe id="realMapFrame" style="width: 100%; height: 100%; border: none;" frameborder="0" scrolling="no" marginheight="0" marginwidth="0" src=""></iframe>
-            </div>
         </div>
     </div>
     <script>
@@ -166,6 +180,7 @@
             const locationSourceElement = document.getElementById('locationSource');
             const ipLocationSection = document.getElementById('ipLocationSection');
             const realLocationSection = document.getElementById('realLocationSection');
+            const vpnWarning = document.getElementById('vpnWarning');
 
             // Disable button during request
             locateBtn.disabled = true;
@@ -220,8 +235,8 @@
                         document.getElementById('realPostcode').textContent = 'Unknown';
                     }
 
-                    // Create Google Maps URL with exact location
-                    const realMapUrl = `https://maps.google.com/maps?q=${latitude},${longitude}&z=16&output=embed`;
+                    // Create Google Maps URL with exact location (satellite view)
+                    const realMapUrl = `https://maps.google.com/maps?q=${latitude},${longitude}&z=16&output=embed&maptype=satellite`;
                     document.getElementById('realMapFrame').src = realMapUrl;
                     realLocationSection.classList.remove('hidden');
 
@@ -239,10 +254,22 @@
                 document.getElementById('ipCity').textContent = ipLocationData.city || 'Unknown';
                 document.getElementById('ipPostcode').textContent = ipLocationData.postal || 'Unknown';
 
-                // Create Google Maps URL with IP-based location
-                const ipMapUrl = `https://maps.google.com/maps?q=${ipLocationData.latitude},${ipLocationData.longitude}&z=14&output=embed`;
+                // Create Google Maps URL with IP-based location (satellite view)
+                const ipMapUrl = `https://maps.google.com/maps?q=${ipLocationData.latitude},${ipLocationData.longitude}&z=14&output=embed&maptype=satellite`;
                 document.getElementById('ipMapFrame').src = ipMapUrl;
                 ipLocationSection.classList.remove('hidden');
+
+                // Check if locations don't match (possible VPN/proxy)
+                if (position) {
+                    const realLat = position.coords.latitude.toFixed(2);
+                    const realLng = position.coords.longitude.toFixed(2);
+                    const ipLat = ipLocationData.latitude ? parseFloat(ipLocationData.latitude).toFixed(2) : null;
+                    const ipLng = ipLocationData.longitude ? parseFloat(ipLocationData.longitude).toFixed(2) : null;
+
+                    if (ipLat && ipLng && (realLat !== ipLat || realLng !== ipLng)) {
+                        vpnWarning.style.display = 'block';
+                    }
+                }
 
                 // Show original location info
                 locationSourceElement.textContent = "Location";
