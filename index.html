@@ -88,9 +88,18 @@
             background-color: var(--light-gray);
         }
 
+        .info-row {
+            margin-bottom: 0.5rem;
+        }
+
         #ipAddress {
             font-weight: 600;
             color: var(--primary-dark);
+        }
+
+        #locationSource {
+            font-style: italic;
+            color: #666;
         }
 
         #mapContainer {
@@ -114,7 +123,8 @@
         <h1>📍 Where Am I?</h1>
         <button id="locateBtn">Find My Location</button>
         <div id="locationInfo" class="hidden">
-            <p>Your IP: <span id="ipAddress"></span></p>
+            <div class="info-row">Your IP: <span id="ipAddress"></span></div>
+            <div class="info-row" id="locationSource"></div>
             <div id="mapContainer">
                 <iframe id="mapFrame" frameborder="0" scrolling="no" marginheight="0" marginwidth="0" src=""></iframe>
             </div>
@@ -124,6 +134,8 @@
         document.getElementById('locateBtn').addEventListener('click', async () => {
             const locateBtn = document.getElementById('locateBtn');
             const locationInfo = document.getElementById('locationInfo');
+            const ipAddressElement = document.getElementById('ipAddress');
+            const locationSourceElement = document.getElementById('locationSource');
 
             // Disable button during request
             locateBtn.disabled = true;
@@ -140,35 +152,38 @@
                             maximumAge: 0
                         });
                     });
-                } catch (geoError) {
-                    console.log("Geolocation failed, falling back to IP:", geoError);
-                    // Fall back to IP geolocation
-                    const ipResponse = await fetch('https://api.ipify.org?format=json');
-                    const ipData = await ipResponse.json();
-                    const ipAddress = ipData.ip;
-                    document.getElementById('ipAddress').textContent = ipAddress;
 
-                    const locationResponse = await fetch(`https://ipapi.co/${ipAddress}/json/`);
-                    const locationData = await locationResponse.json();
+                    // If we got exact location
+                    const { latitude, longitude } = position.coords;
+                    ipAddressElement.textContent = "Exact location (from browser)";
+                    locationSourceElement.textContent = `Coordinates: ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
 
-                    if (!locationData.latitude || !locationData.longitude) {
-                        throw new Error('Location data unavailable');
-                    }
-
-                    // Create Google Maps URL with IP-based location
-                    const mapUrl = `https://maps.google.com/maps?q=${locationData.latitude},${locationData.longitude}&z=14&output=embed`;
+                    // Create Google Maps URL with exact location
+                    const mapUrl = `https://maps.google.com/maps?q=${latitude},${longitude}&z=16&output=embed`;
                     document.getElementById('mapFrame').src = mapUrl;
                     locationInfo.classList.remove('hidden');
                     locateBtn.textContent = 'Find Again';
                     return;
+                } catch (geoError) {
+                    console.log("Geolocation failed, falling back to IP:", geoError);
                 }
 
-                // If we got here, we have exact location from browser
-                const { latitude, longitude } = position.coords;
-                document.getElementById('ipAddress').textContent = "Exact location (from browser)";
+                // Fall back to IP geolocation
+                const ipResponse = await fetch('https://api.ipify.org?format=json');
+                const ipData = await ipResponse.json();
+                const ipAddress = ipData.ip;
+                ipAddressElement.textContent = ipAddress;
+                locationSourceElement.textContent = "Approximate location (from IP)";
 
-                // Create Google Maps URL with exact location
-                const mapUrl = `https://maps.google.com/maps?q=${latitude},${longitude}&z=16&output=embed`;
+                const locationResponse = await fetch(`https://ipapi.co/${ipAddress}/json/`);
+                const locationData = await locationResponse.json();
+
+                if (!locationData.latitude || !locationData.longitude) {
+                    throw new Error('Location data unavailable');
+                }
+
+                // Create Google Maps URL with IP-based location
+                const mapUrl = `https://maps.google.com/maps?q=${locationData.latitude},${locationData.longitude}&z=14&output=embed`;
                 document.getElementById('mapFrame').src = mapUrl;
                 locationInfo.classList.remove('hidden');
                 locateBtn.textContent = 'Find Again';
