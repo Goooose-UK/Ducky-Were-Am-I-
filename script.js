@@ -21,8 +21,8 @@ document.getElementById('locateBtn').addEventListener('click', async () => {
             throw new Error('Location data unavailable');
         }
 
-        // Create OpenStreetMap URL
-        const mapUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${locationData.longitude-0.01},${locationData.latitude-0.01},${locationData.longitude+0.01},${locationData.latitude+0.01}&layer=mapnik&marker=${locationData.latitude},${locationData.longitude}`;
+        // Create Bing Maps URL (using static image API for iframe)
+        const mapUrl = `https://dev.virtualearth.net/REST/v1/Imagery/Map/Road/${locationData.latitude},${locationData.longitude}/14?mapSize=500,350&key=YourBingMapsKey&pp=${locationData.latitude},${locationData.longitude};2`;
 
         // Update iframe
         document.getElementById('mapFrame').src = mapUrl;
