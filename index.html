@@ -134,6 +134,21 @@
             font-size: 0.8rem;
             color: #666;
         }
+
+        .location-section {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background-color: var(--light-gray);
+            text-align: left;
+        }
+
+        .section-title {
+            font-weight: bold;
+            margin-bottom: 1rem;
+            color: var(--primary);
+        }
     </style>
 </head>
 <body>
@@ -147,35 +162,31 @@
             <div class="info-row">Your IP: <span id="ipAddress"></span></div>
             <div class="info-row" id="locationSource">Location</div>
             <div class="maps-container">
-                <div id="realMapContainer" class="map-container">
+                <div class="map-container">
                     <iframe id="realMapFrame" class="map-frame" frameborder="0" scrolling="no" marginheight="0" marginwidth="0" src=""></iframe>
+                    <div id="realLocationSection" class="location-section hidden">
+                        <div class="section-title">Your Real Location</div>
+                        <div class="info-row">IP: <span id="realIpAddress"></span></div>
+                        <div class="info-row">Latitude: <span id="realLatitude"></span></div>
+                        <div class="info-row">Longitude: <span id="realLongitude"></span></div>
+                        <div class="info-row">Accuracy: <span id="realAccuracy"></span>m</div>
+                        <div class="info-row">Address: <span id="realAddress"></span></div>
+                        <div class="info-row">Postcode: <span id="realPostcode"></span></div>
+                    </div>
                 </div>
-                <div id="ipMapContainer" class="map-container">
+                <div class="map-container">
                     <iframe id="ipMapFrame" class="map-frame" frameborder="0" scrolling="no" marginheight="0" marginwidth="0" src=""></iframe>
+                    <div id="ipLocationSection" class="location-section hidden">
+                        <div class="section-title">Your IP Location</div>
+                        <div class="info-row">IP: <span id="ipLocationIp"></span></div>
+                        <div class="info-row">Latitude: <span id="ipLatitude"></span></div>
+                        <div class="info-row">Longitude: <span id="ipLongitude"></span></div>
+                        <div class="info-row">Country: <span id="ipCountry"></span></div>
+                        <div class="info-row">City: <span id="ipCity"></span></div>
+                        <div class="info-row">Postcode: <span id="ipPostcode"></span></div>
+                    </div>
                 </div>
             </div>
-        </div>
-
-        <!-- IP Location Section -->
-        <div id="ipLocationSection" class="hidden" style="margin-top: 2rem; padding: 1.5rem; border: 1px solid var(--border); border-radius: 8px; background-color: var(--light-gray); text-align: left;">
-            <div style="font-weight: bold; margin-bottom: 1rem; color: var(--primary);">Your IP Location</div>
-            <div class="info-row">IP: <span id="ipLocationIp"></span></div>
-            <div class="info-row">Latitude: <span id="ipLatitude"></span></div>
-            <div class="info-row">Longitude: <span id="ipLongitude"></span></div>
-            <div class="info-row">Country: <span id="ipCountry"></span></div>
-            <div class="info-row">City: <span id="ipCity"></span></div>
-            <div class="info-row">Postcode: <span id="ipPostcode"></span></div>
-        </div>
-
-        <!-- Real Location Section -->
-        <div id="realLocationSection" class="hidden" style="margin-top: 2rem; padding: 1.5rem; border: 1px solid var(--border); border-radius: 8px; background-color: var(--light-gray); text-align: left;">
-            <div style="font-weight: bold; margin-bottom: 1rem; color: var(--primary);">Your Real Location</div>
-            <div class="info-row">IP: <span id="realIpAddress"></span></div>
-            <div class="info-row">Latitude: <span id="realLatitude"></span></div>
-            <div class="info-row">Longitude: <span id="realLongitude"></span></div>
-            <div class="info-row">Accuracy: <span id="realAccuracy"></span>m</div>
-            <div class="info-row">Address: <span id="realAddress"></span></div>
-            <div class="info-row">Postcode: <span id="realPostcode"></span></div>
         </div>
         <div id="footer">Your IP is not saved in anyway</div>
     </div>
@@ -185,8 +196,6 @@
             const locationInfo = document.getElementById('locationInfo');
             const ipAddressElement = document.getElementById('ipAddress');
             const locationSourceElement = document.getElementById('locationSource');
-            const ipLocationSection = document.getElementById('ipLocationSection');
-            const realLocationSection = document.getElementById('realLocationSection');
             const vpnWarning = document.getElementById('vpnWarning');
 
             // Disable button during request
@@ -245,7 +254,7 @@
                     // Create Google Maps URL with exact location (satellite view)
                     const realMapUrl = `https://maps.google.com/maps?q=${latitude},${longitude}&z=16&output=embed&maptype=satellite`;
                     document.getElementById('realMapFrame').src = realMapUrl;
-                    realLocationSection.classList.remove('hidden');
+                    document.getElementById('realLocationSection').classList.remove('hidden');
 
                 } catch (geoError) {
                     console.log("Geolocation failed:", geoError);
@@ -259,7 +268,7 @@
                         alert("Could not determine your location. Please ensure location services are enabled.");
                     }
                     // Hide real location section if geolocation fails
-                    realLocationSection.classList.add('hidden');
+                    document.getElementById('realLocationSection').classList.add('hidden');
                 }
 
                 // Set IP location data
@@ -273,7 +282,7 @@
                 // Create Google Maps URL with IP-based location (satellite view)
                 const ipMapUrl = `https://maps.google.com/maps?q=${ipLocationData.latitude},${ipLocationData.longitude}&z=14&output=embed&maptype=satellite`;
                 document.getElementById('ipMapFrame').src = ipMapUrl;
-                ipLocationSection.classList.remove('hidden');
+                document.getElementById('ipLocationSection').classList.remove('hidden');
 
                 // Check if locations don't match (possible VPN/proxy)
                 if (position) {
