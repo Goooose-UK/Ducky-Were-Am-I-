@@ -143,6 +143,12 @@
             color: #666;
             text-align: center;
         }
+
+        .error-message {
+            color: #d32f2f;
+            margin-top: 1rem;
+            display: none;
+        }
     </style>
 </head>
 <body>
@@ -151,6 +157,14 @@
         <button id="locateBtn">Click me to see where you are!</button>
         <div id="vpnWarning" class="vpn-warning hidden">
             Your using a VPN or Network Proxy
+        </div>
+        <div id="geolocationError" class="error-message">
+            Could not determine your location. Please ensure:
+            <ul style="text-align: left; margin: 0.5rem auto; max-width: 300px;">
+                <li>Location services are enabled in your browser</li>
+                <li>You've granted location permission</li>
+                <li>You're not in a restricted network</li>
+            </ul>
         </div>
         <div id="locationInfo" class="hidden">
             <div class="maps-container">
@@ -170,7 +184,7 @@
                 </div>
                 <div>
                     <div class="map-container">
-                        <iframe id="ipMapFrame" class="map-frame" frameborder="0" scrolling="no" marginheight="0" marginwidth="0" src=""></iframe>
+                        <iframe id="ipMapFrame" class="map-frame" frameborder="0" scrolling="no" marginwidth="0" src=""></iframe>
                     </div>
                     <div class="location-details">
                         <div style="font-weight: bold; margin-bottom: 0.5rem; color: var(--primary);">Your IP Location</div>
@@ -195,6 +209,12 @@
             const ipAddressElement = document.getElementById('ipAddress');
             const locationSourceElement = document.getElementById('locationSource');
             const vpnWarning = document.getElementById('vpnWarning');
+            const geolocationError = document.getElementById('geolocationError');
+
+            // Reset UI
+            vpnWarning.style.display = 'none';
+            geolocationError.style.display = 'none';
+            locationInfo.classList.add('hidden');
 
             // Disable button during request
             locateBtn.disabled = true;
@@ -214,11 +234,32 @@
                 let position;
                 try {
                     position = await new Promise((resolve, reject) => {
-                        navigator.geolocation.getCurrentPosition(resolve, reject, {
-                            enableHighAccuracy: true,
-                            timeout: 10000,
-                            maximumAge: 0
-                        });
+                        navigator.geolocation.getCurrentPosition(
+                            resolve,
+                            (error) => {
+                                // Show specific error based on geolocation error
+                                switch(error.code) {
+                                    case error.PERMISSION_DENIED:
+                                        geolocationError.textContent = "Location access was denied. Please enable location services.";
+                                        break;
+                                    case error.POSITION_UNAVAILABLE:
+                                        geolocationError.textContent = "Location information is unavailable.";
+                                        break;
+                                    case error.TIMEOUT:
+                                        geolocationError.textContent = "The request to get location timed out.";
+                                        break;
+                                    default:
+                                        geolocationError.textContent = "Could not determine your location.";
+                                }
+                                geolocationError.style.display = 'block';
+                                reject(error);
+                            },
+                            {
+                                enableHighAccuracy: true,
+                                timeout: 15000,
+                                maximumAge: 0
+                            }
+                        );
                     });
 
                     // If we got exact location
@@ -255,6 +296,7 @@
 
                 } catch (geoError) {
                     console.log("Geolocation failed, using IP location only:", geoError);
+                    // Still show IP location even if geolocation fails
                 }
 
                 // Set IP location data
@@ -281,14 +323,13 @@
                     }
                 }
 
-                // Show original location info
+                // Show location info
                 locationSourceElement.textContent = "Location";
                 locationInfo.classList.remove('hidden');
                 locateBtn.textContent = 'Find Again';
 
             } catch (error) {
                 console.error('Error:', error);
-                alert('Could not determine your location. Please ensure location services are enabled.');
                 locateBtn.textContent = 'Try Again';
             } finally {
                 locateBtn.disabled = false;
