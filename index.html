@@ -129,25 +129,10 @@
             display: none;
         }
 
-        .location-details {
-            margin-top: 1rem;
-            padding: 1rem;
-            background-color: white;
-            border-radius: 8px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-        }
-
-        .privacy-note {
+        #footer {
             margin-top: 2rem;
             font-size: 0.8rem;
             color: #666;
-            text-align: center;
-        }
-
-        .error-message {
-            color: #d32f2f;
-            margin-top: 1rem;
-            display: none;
         }
     </style>
 </head>
@@ -158,49 +143,41 @@
         <div id="vpnWarning" class="vpn-warning hidden">
             Your using a VPN or Network Proxy
         </div>
-        <div id="geolocationError" class="error-message">
-            Could not determine your location. Please ensure:
-            <ul style="text-align: left; margin: 0.5rem auto; max-width: 300px;">
-                <li>Location services are enabled in your browser</li>
-                <li>You've granted location permission</li>
-                <li>You're not in a restricted network</li>
-            </ul>
-        </div>
         <div id="locationInfo" class="hidden">
+            <div class="info-row">Your IP: <span id="ipAddress"></span></div>
+            <div class="info-row" id="locationSource">Location</div>
             <div class="maps-container">
-                <div>
-                    <div class="map-container">
-                        <iframe id="realMapFrame" class="map-frame" frameborder="0" scrolling="no" marginheight="0" marginwidth="0" src=""></iframe>
-                    </div>
-                    <div class="location-details">
-                        <div style="font-weight: bold; margin-bottom: 0.5rem; color: var(--primary);">Your Real Location</div>
-                        <div class="info-row">IP: <span id="realIpAddress"></span></div>
-                        <div class="info-row">Latitude: <span id="realLatitude"></span></div>
-                        <div class="info-row">Longitude: <span id="realLongitude"></span></div>
-                        <div class="info-row">Accuracy: <span id="realAccuracy"></span>m</div>
-                        <div class="info-row">Address: <span id="realAddress"></span></div>
-                        <div class="info-row">Postcode: <span id="realPostcode"></span></div>
-                    </div>
+                <div id="realMapContainer" class="map-container">
+                    <iframe id="realMapFrame" class="map-frame" frameborder="0" scrolling="no" marginheight="0" marginwidth="0" src=""></iframe>
                 </div>
-                <div>
-                    <div class="map-container">
-                        <iframe id="ipMapFrame" class="map-frame" frameborder="0" scrolling="no" marginwidth="0" src=""></iframe>
-                    </div>
-                    <div class="location-details">
-                        <div style="font-weight: bold; margin-bottom: 0.5rem; color: var(--primary);">Your IP Location</div>
-                        <div class="info-row">IP: <span id="ipLocationIp"></span></div>
-                        <div class="info-row">Latitude: <span id="ipLatitude"></span></div>
-                        <div class="info-row">Longitude: <span id="ipLongitude"></span></div>
-                        <div class="info-row">Country: <span id="ipCountry"></span></div>
-                        <div class="info-row">City: <span id="ipCity"></span></div>
-                        <div class="info-row">Postcode: <span id="ipPostcode"></span></div>
-                    </div>
+                <div id="ipMapContainer" class="map-container">
+                    <iframe id="ipMapFrame" class="map-frame" frameborder="0" scrolling="no" marginheight="0" marginwidth="0" src=""></iframe>
                 </div>
             </div>
         </div>
-        <div class="privacy-note">
-            Your IP is not saved in anyway
+
+        <!-- IP Location Section -->
+        <div id="ipLocationSection" class="hidden" style="margin-top: 2rem; padding: 1.5rem; border: 1px solid var(--border); border-radius: 8px; background-color: var(--light-gray); text-align: left;">
+            <div style="font-weight: bold; margin-bottom: 1rem; color: var(--primary);">Your IP Location</div>
+            <div class="info-row">IP: <span id="ipLocationIp"></span></div>
+            <div class="info-row">Latitude: <span id="ipLatitude"></span></div>
+            <div class="info-row">Longitude: <span id="ipLongitude"></span></div>
+            <div class="info-row">Country: <span id="ipCountry"></span></div>
+            <div class="info-row">City: <span id="ipCity"></span></div>
+            <div class="info-row">Postcode: <span id="ipPostcode"></span></div>
         </div>
+
+        <!-- Real Location Section -->
+        <div id="realLocationSection" class="hidden" style="margin-top: 2rem; padding: 1.5rem; border: 1px solid var(--border); border-radius: 8px; background-color: var(--light-gray); text-align: left;">
+            <div style="font-weight: bold; margin-bottom: 1rem; color: var(--primary);">Your Real Location</div>
+            <div class="info-row">IP: <span id="realIpAddress"></span></div>
+            <div class="info-row">Latitude: <span id="realLatitude"></span></div>
+            <div class="info-row">Longitude: <span id="realLongitude"></span></div>
+            <div class="info-row">Accuracy: <span id="realAccuracy"></span>m</div>
+            <div class="info-row">Address: <span id="realAddress"></span></div>
+            <div class="info-row">Postcode: <span id="realPostcode"></span></div>
+        </div>
+        <div id="footer">Your IP is not saved in anyway</div>
     </div>
     <script>
         document.getElementById('locateBtn').addEventListener('click', async () => {
@@ -208,13 +185,9 @@
             const locationInfo = document.getElementById('locationInfo');
             const ipAddressElement = document.getElementById('ipAddress');
             const locationSourceElement = document.getElementById('locationSource');
+            const ipLocationSection = document.getElementById('ipLocationSection');
+            const realLocationSection = document.getElementById('realLocationSection');
             const vpnWarning = document.getElementById('vpnWarning');
-            const geolocationError = document.getElementById('geolocationError');
-
-            // Reset UI
-            vpnWarning.style.display = 'none';
-            geolocationError.style.display = 'none';
-            locationInfo.classList.add('hidden');
 
             // Disable button during request
             locateBtn.disabled = true;
@@ -234,32 +207,11 @@
                 let position;
                 try {
                     position = await new Promise((resolve, reject) => {
-                        navigator.geolocation.getCurrentPosition(
-                            resolve,
-                            (error) => {
-                                // Show specific error based on geolocation error
-                                switch(error.code) {
-                                    case error.PERMISSION_DENIED:
-                                        geolocationError.textContent = "Location access was denied. Please enable location services.";
-                                        break;
-                                    case error.POSITION_UNAVAILABLE:
-                                        geolocationError.textContent = "Location information is unavailable.";
-                                        break;
-                                    case error.TIMEOUT:
-                                        geolocationError.textContent = "The request to get location timed out.";
-                                        break;
-                                    default:
-                                        geolocationError.textContent = "Could not determine your location.";
-                                }
-                                geolocationError.style.display = 'block';
-                                reject(error);
-                            },
-                            {
-                                enableHighAccuracy: true,
-                                timeout: 15000,
-                                maximumAge: 0
-                            }
-                        );
+                        navigator.geolocation.getCurrentPosition(resolve, reject, {
+                            enableHighAccuracy: true,
+                            timeout: 15000,
+                            maximumAge: 0
+                        });
                     });
 
                     // If we got exact location
@@ -293,10 +245,21 @@
                     // Create Google Maps URL with exact location (satellite view)
                     const realMapUrl = `https://maps.google.com/maps?q=${latitude},${longitude}&z=16&output=embed&maptype=satellite`;
                     document.getElementById('realMapFrame').src = realMapUrl;
+                    realLocationSection.classList.remove('hidden');
 
                 } catch (geoError) {
-                    console.log("Geolocation failed, using IP location only:", geoError);
-                    // Still show IP location even if geolocation fails
+                    console.log("Geolocation failed:", geoError);
+                    if (geoError.code === geoError.PERMISSION_DENIED) {
+                        alert("Location access was denied. Please enable location services to see your real location.");
+                    } else if (geoError.code === geoError.POSITION_UNAVAILABLE) {
+                        alert("Location information is unavailable. Please try again.");
+                    } else if (geoError.code === geoError.TIMEOUT) {
+                        alert("The request to get your location timed out. Please try again.");
+                    } else {
+                        alert("Could not determine your location. Please ensure location services are enabled.");
+                    }
+                    // Hide real location section if geolocation fails
+                    realLocationSection.classList.add('hidden');
                 }
 
                 // Set IP location data
@@ -310,26 +273,28 @@
                 // Create Google Maps URL with IP-based location (satellite view)
                 const ipMapUrl = `https://maps.google.com/maps?q=${ipLocationData.latitude},${ipLocationData.longitude}&z=14&output=embed&maptype=satellite`;
                 document.getElementById('ipMapFrame').src = ipMapUrl;
+                ipLocationSection.classList.remove('hidden');
 
                 // Check if locations don't match (possible VPN/proxy)
                 if (position) {
-                    const realLat = position.coords.latitude.toFixed(2);
-                    const realLng = position.coords.longitude.toFixed(2);
-                    const ipLat = ipLocationData.latitude ? parseFloat(ipLocationData.latitude).toFixed(2) : null;
-                    const ipLng = ipLocationData.longitude ? parseFloat(ipLocationData.longitude).toFixed(2) : null;
+                    const realLat = parseFloat(position.coords.latitude.toFixed(6));
+                    const realLng = parseFloat(position.coords.longitude.toFixed(6));
+                    const ipLat = ipLocationData.latitude ? parseFloat(ipLocationData.latitude) : null;
+                    const ipLng = ipLocationData.longitude ? parseFloat(ipLocationData.longitude) : null;
 
-                    if (ipLat && ipLng && (realLat !== ipLat || realLng !== ipLng)) {
+                    if (ipLat && ipLng && (Math.abs(realLat - ipLat) > 0.0001 || Math.abs(realLng - ipLng) > 0.0001)) {
                         vpnWarning.style.display = 'block';
                     }
                 }
 
-                // Show location info
+                // Show original location info
                 locationSourceElement.textContent = "Location";
                 locationInfo.classList.remove('hidden');
                 locateBtn.textContent = 'Find Again';
 
             } catch (error) {
                 console.error('Error:', error);
+                alert('Could not determine your location. Please ensure location services are enabled.');
                 locateBtn.textContent = 'Try Again';
             } finally {
                 locateBtn.disabled = false;
