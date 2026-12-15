@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Your Location Finder</title>
+    <title>Fun Site</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -26,16 +26,18 @@
         #button {
             display: block;
             margin: 20px auto;
-            padding: 10px 20px;
-            background-color: #4CAF50;
+            padding: 12px 24px;
+            background-color: #4285f4;
             color: white;
             border: none;
             border-radius: 4px;
             cursor: pointer;
             font-size: 16px;
+            font-weight: bold;
+            transition: background-color 0.3s;
         }
         #button:hover {
-            background-color: #45a049;
+            background-color: #3367d6;
         }
         .maps-container {
             display: flex;
@@ -92,7 +94,7 @@
 </head>
 <body>
     <div class="container">
-        <h1>Your Location Finder</h1>
+        <h1>Fun Site</h1>
         <button id="button">Click me to see where you are!</button>
 
         <div id="error" class="error"></div>
@@ -135,6 +137,10 @@
             this.disabled = true;
             this.textContent = 'Loading...';
 
+            // Clear previous results
+            document.getElementById('error').textContent = '';
+            document.getElementById('vpn-message').style.display = 'none';
+
             // Get IP address
             fetch('https://api.ipify.org?format=json')
                 .then(response => response.json())
@@ -174,8 +180,8 @@
                         document.getElementById('real-lon').textContent = lon.toFixed(6);
                         document.getElementById('real-acc').textContent = acc;
 
-                        // Show real location on map
-                        showMap('map-real', lat, lon, 8);
+                        // Show real location on map with higher zoom level (18)
+                        showMap('map-real', lat, lon, 18);
 
                         // Get address from coordinates
                         getAddress(lat, lon, 'real');
@@ -207,8 +213,8 @@
                     document.getElementById('ip-city').textContent = data.city;
                     document.getElementById('ip-postcode').textContent = data.postal;
 
-                    // Show IP location on map
-                    showMap('map-ip', lat, lon, 18);
+                    // Show IP location on map with lower zoom level (8)
+                    showMap('map-ip', lat, lon, 8);
 
                     // Check if real and IP locations match
                     checkLocationsMatch();
