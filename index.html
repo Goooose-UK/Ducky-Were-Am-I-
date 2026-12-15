@@ -129,6 +129,34 @@
                 <iframe id="mapFrame" frameborder="0" scrolling="no" marginheight="0" marginwidth="0" src=""></iframe>
             </div>
         </div>
+
+        <!-- New IP Location Section -->
+        <div id="ipLocationSection" class="hidden" style="margin-top: 2rem; padding: 1.5rem; border: 1px solid var(--border); border-radius: 8px; background-color: var(--light-gray); text-align: left;">
+            <div style="font-weight: bold; margin-bottom: 1rem; color: var(--primary);">🌐 Your IP Location</div>
+            <div class="info-row">IP: <span id="ipLocationIp"></span></div>
+            <div class="info-row">Latitude: <span id="ipLatitude"></span></div>
+            <div class="info-row">Longitude: <span id="ipLongitude"></span></div>
+            <div class="info-row">Country: <span id="ipCountry"></span></div>
+            <div class="info-row">City: <span id="ipCity"></span></div>
+            <div class="info-row">Postcode: <span id="ipPostcode"></span></div>
+            <div id="ipMapContainer" style="margin-top: 1rem; width: 100%; height: 200px; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);">
+                <iframe id="ipMapFrame" style="width: 100%; height: 100%; border: none;" frameborder="0" scrolling="no" marginheight="0" marginwidth="0" src=""></iframe>
+            </div>
+        </div>
+
+        <!-- New Real Location Section -->
+        <div id="realLocationSection" class="hidden" style="margin-top: 2rem; padding: 1.5rem; border: 1px solid var(--border); border-radius: 8px; background-color: var(--light-gray); text-align: left;">
+            <div style="font-weight: bold; margin-bottom: 1rem; color: var(--primary);">📍 Your Real Location</div>
+            <div class="info-row">IP: <span id="realIpAddress"></span></div>
+            <div class="info-row">Latitude: <span id="realLatitude"></span></div>
+            <div class="info-row">Longitude: <span id="realLongitude"></span></div>
+            <div class="info-row">Accuracy: <span id="realAccuracy"></span>m</div>
+            <div class="info-row">Address: <span id="realAddress"></span></div>
+            <div class="info-row">Postcode: <span id="realPostcode"></span></div>
+            <div id="realMapContainer" style="margin-top: 1rem; width: 100%; height: 200px; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);">
+                <iframe id="realMapFrame" style="width: 100%; height: 100%; border: none;" frameborder="0" scrolling="no" marginheight="0" marginwidth="0" src=""></iframe>
+            </div>
+        </div>
     </div>
     <script>
         document.getElementById('locateBtn').addEventListener('click', async () => {
@@ -136,6 +164,8 @@
             const locationInfo = document.getElementById('locationInfo');
             const ipAddressElement = document.getElementById('ipAddress');
             const locationSourceElement = document.getElementById('locationSource');
+            const ipLocationSection = document.getElementById('ipLocationSection');
+            const realLocationSection = document.getElementById('realLocationSection');
 
             // Disable button during request
             locateBtn.disabled = true;
@@ -146,6 +176,10 @@
                 const ipResponse = await fetch('https://api.ipify.org?format=json');
                 const ipData = await ipResponse.json();
                 ipAddressElement.textContent = ipData.ip;
+
+                // Get IP-based location
+                const ipLocationResponse = await fetch(`https://ipapi.co/${ipData.ip}/json/`);
+                const ipLocationData = await ipLocationResponse.json();
 
                 // First try to get exact location from browser
                 let position;
@@ -159,31 +193,59 @@
                     });
 
                     // If we got exact location
-                    const { latitude, longitude } = position.coords;
-                    locationSourceElement.textContent = "Exact location hehehe :)";
+                    const { latitude, longitude, accuracy } = position.coords;
+
+                    // Set real location data
+                    document.getElementById('realIpAddress').textContent = ipData.ip;
+                    document.getElementById('realLatitude').textContent = latitude.toFixed(6);
+                    document.getElementById('realLongitude').textContent = longitude.toFixed(6);
+                    document.getElementById('realAccuracy').textContent = Math.round(accuracy);
+
+                    // Create reverse geocoding URL for address
+                    const reverseGeocodeUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1`;
+
+                    try {
+                        const addressResponse = await fetch(reverseGeocodeUrl);
+                        const addressData = await addressResponse.json();
+
+                        if (addressData && addressData.address) {
+                            const address = addressData.address;
+                            document.getElementById('realAddress').textContent =
+                                `${address.road || ''} ${address.house_number || ''}`.trim();
+                            document.getElementById('realPostcode').textContent = address.postcode || 'Unknown';
+                        }
+                    } catch (addressError) {
+                        console.log("Could not get address details:", addressError);
+                        document.getElementById('realAddress').textContent = 'Address not available';
+                        document.getElementById('realPostcode').textContent = 'Unknown';
+                    }
 
                     // Create Google Maps URL with exact location
-                    const mapUrl = `https://maps.google.com/maps?q=${latitude},${longitude}&z=16&output=embed`;
-                    document.getElementById('mapFrame').src = mapUrl;
-                    locationInfo.classList.remove('hidden');
-                    locateBtn.textContent = 'Find Again';
-                    return;
+                    const realMapUrl = `https://maps.google.com/maps?q=${latitude},${longitude}&z=16&output=embed`;
+                    document.getElementById('realMapFrame').src = realMapUrl;
+                    realLocationSection.classList.remove('hidden');
+
                 } catch (geoError) {
-                    console.log("Geolocation failed, using IP location:", geoError);
-                    locationSourceElement.textContent = "Location";
+                    console.log("Geolocation failed, using IP location only:", geoError);
+                    // Hide real location section if geolocation fails
+                    realLocationSection.classList.add('hidden');
                 }
 
-                // Fall back to IP geolocation
-                const locationResponse = await fetch(`https://ipapi.co/${ipData.ip}/json/`);
-                const locationData = await locationResponse.json();
-
-                if (!locationData.latitude || !locationData.longitude) {
-                    throw new Error('Location data unavailable');
-                }
+                // Set IP location data
+                document.getElementById('ipLocationIp').textContent = ipData.ip;
+                document.getElementById('ipLatitude').textContent = ipLocationData.latitude || 'Unknown';
+                document.getElementById('ipLongitude').textContent = ipLocationData.longitude || 'Unknown';
+                document.getElementById('ipCountry').textContent = ipLocationData.country_name || 'Unknown';
+                document.getElementById('ipCity').textContent = ipLocationData.city || 'Unknown';
+                document.getElementById('ipPostcode').textContent = ipLocationData.postal || 'Unknown';
 
                 // Create Google Maps URL with IP-based location
-                const mapUrl = `https://maps.google.com/maps?q=${locationData.latitude},${locationData.longitude}&z=14&output=embed`;
-                document.getElementById('mapFrame').src = mapUrl;
+                const ipMapUrl = `https://maps.google.com/maps?q=${ipLocationData.latitude},${ipLocationData.longitude}&z=14&output=embed`;
+                document.getElementById('ipMapFrame').src = ipMapUrl;
+                ipLocationSection.classList.remove('hidden');
+
+                // Show original location info
+                locationSourceElement.textContent = "Location";
                 locationInfo.classList.remove('hidden');
                 locateBtn.textContent = 'Find Again';
 
