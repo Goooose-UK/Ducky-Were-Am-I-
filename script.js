@@ -21,8 +21,8 @@ document.getElementById('locateBtn').addEventListener('click', async () => {
             throw new Error('Location data unavailable');
         }
 
-        // Create Google Maps URL
-        const mapUrl = `https://maps.google.com/maps?q=${locationData.latitude},${locationData.longitude}&z=14&output=embed`;
+        // Create OpenStreetMap URL
+        const mapUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${locationData.longitude-0.01},${locationData.latitude-0.01},${locationData.longitude+0.01},${locationData.latitude+0.01}&layer=mapnik&marker=${locationData.latitude},${locationData.longitude}`;
 
         // Update iframe
         document.getElementById('mapFrame').src = mapUrl;
