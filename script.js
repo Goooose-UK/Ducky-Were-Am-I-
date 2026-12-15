@@ -1,43 +1,43 @@
 document.getElementById('locateBtn').addEventListener('click', async () => {
-    try {
-        // Show loading state
-        const locateBtn = document.getElementById('locateBtn');
-        locateBtn.textContent = 'Finding Location...';
-        locateBtn.disabled = true;
+    const locateBtn = document.getElementById('locateBtn');
+    const locationInfo = document.getElementById('locationInfo');
 
-        // Get IP and location data
+    // Disable button during request
+    locateBtn.disabled = true;
+    locateBtn.textContent = 'Locating...';
+
+    try {
+        // Get IP address
         const ipResponse = await fetch('https://api.ipify.org?format=json');
         const ipData = await ipResponse.json();
         const ipAddress = ipData.ip;
+        document.getElementById('ipAddress').textContent = ipAddress;
 
-        // Get approximate location based on IP
+        // Get location data
         const locationResponse = await fetch(`https://ipapi.co/${ipAddress}/json/`);
         const locationData = await locationResponse.json();
 
-        const latitude = locationData.latitude;
-        const longitude = locationData.longitude;
+        if (!locationData.latitude || !locationData.longitude) {
+            throw new Error('Location data unavailable');
+        }
 
-        // Display IP
-        document.getElementById('ipAddress').textContent = ipAddress;
-
-        // Create Apple Maps URL
-        const mapUrl = `https://maps.apple.com/?ll=${latitude},${longitude}&z=14`;
+        // Create Google Maps URL
+        const mapUrl = `https://maps.google.com/maps?q=${locationData.latitude},${locationData.longitude}&z=14&output=embed`;
 
         // Update iframe
-        const mapFrame = document.getElementById('mapFrame');
-        mapFrame.src = mapUrl;
+        document.getElementById('mapFrame').src = mapUrl;
 
         // Show location info
-        document.getElementById('locationInfo').classList.remove('hidden');
+        locationInfo.classList.remove('hidden');
 
-        // Reset button
-        locateBtn.textContent = 'Find My Location Again';
-        locateBtn.disabled = false;
+        // Update button
+        locateBtn.textContent = 'Find Again';
 
     } catch (error) {
         console.error('Error:', error);
-        alert('Unable to determine your location. Please try again.');
-        document.getElementById('locateBtn').textContent = 'Try Again';
-        document.getElementById('locateBtn').disabled = false;
+        alert('Could not determine your location. Please try again later.');
+        locateBtn.textContent = 'Try Again';
+    } finally {
+        locateBtn.disabled = false;
     }
 });
