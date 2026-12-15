@@ -256,8 +256,8 @@
                         document.getElementById('realPostcode').textContent = 'Unknown';
                     }
 
-                    // Create Google Maps URL with exact location (satellite view)
-                    const realMapUrl = `https://maps.google.com/maps?q=${latitude},${longitude}&z=16&output=embed&maptype=satellite`;
+                    // Create Google Maps URL with exact location (zoom level 8)
+                    const realMapUrl = `https://maps.google.com/maps?q=${latitude},${longitude}&z=8&output=embed`;
                     document.getElementById('realMapFrame').src = realMapUrl;
                     document.getElementById('realLocationSection').classList.remove('hidden');
 
@@ -284,8 +284,8 @@
                 document.getElementById('ipCity').textContent = ipLocationData.city || 'Unknown';
                 document.getElementById('ipPostcode').textContent = ipLocationData.postal || 'Unknown';
 
-                // Create Google Maps URL with IP-based location (satellite view)
-                const ipMapUrl = `https://maps.google.com/maps?q=${ipLocationData.latitude},${ipLocationData.longitude}&z=14&output=embed&maptype=satellite`;
+                // Create Google Maps URL with IP-based location (zoom level 18)
+                const ipMapUrl = `https://maps.google.com/maps?q=${ipLocationData.latitude},${ipLocationData.longitude}&z=18&output=embed`;
                 document.getElementById('ipMapFrame').src = ipMapUrl;
                 document.getElementById('ipLocationSection').classList.remove('hidden');
 
