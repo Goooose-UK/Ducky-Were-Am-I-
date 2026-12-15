@@ -4,8 +4,110 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Where Am I?</title>
-    <link rel="stylesheet" href="style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4285f4;
+            --primary-dark: #3367d6;
+            --text: #202124;
+            --light-gray: #f8f9fa;
+            --border: #dadce0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .container {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 1.5rem;
+            color: var(--primary);
+        }
+
+        #locateBtn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 5px rgba(66, 133, 244, 0.3);
+        }
+
+        #locateBtn:hover {
+            background-color: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(66, 133, 244, 0.4);
+        }
+
+        #locateBtn:active {
+            transform: translateY(0);
+        }
+
+        #locateBtn:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        #locationInfo {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background-color: var(--light-gray);
+        }
+
+        #ipAddress {
+            font-weight: 600;
+            color: var(--primary-dark);
+        }
+
+        #mapContainer {
+            margin-top: 1.5rem;
+            width: 100%;
+            height: 350px;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        #mapFrame {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+    </style>
 </head>
 <body>
     <div class="container">
@@ -18,6 +120,50 @@
             </div>
         </div>
     </div>
-    <script src="script.js"></script>
+    <script>
+        document.getElementById('locateBtn').addEventListener('click', async () => {
+            const locateBtn = document.getElementById('locateBtn');
+            const locationInfo = document.getElementById('locationInfo');
+
+            // Disable button during request
+            locateBtn.disabled = true;
+            locateBtn.textContent = 'Locating...';
+
+            try {
+                // Get IP address
+                const ipResponse = await fetch('https://api.ipify.org?format=json');
+                const ipData = await ipResponse.json();
+                const ipAddress = ipData.ip;
+                document.getElementById('ipAddress').textContent = ipAddress;
+
+                // Get location data
+                const locationResponse = await fetch(`https://ipapi.co/${ipAddress}/json/`);
+                const locationData = await locationResponse.json();
+
+                if (!locationData.latitude || !locationData.longitude) {
+                    throw new Error('Location data unavailable');
+                }
+
+                // Create Google Maps URL
+                const mapUrl = `https://maps.google.com/maps?q=${locationData.latitude},${locationData.longitude}&z=14&output=embed`;
+
+                // Update iframe
+                document.getElementById('mapFrame').src = mapUrl;
+
+                // Show location info
+                locationInfo.classList.remove('hidden');
+
+                // Update button
+                locateBtn.textContent = 'Find Again';
+
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Could not determine your location. Please try again later.');
+                locateBtn.textContent = 'Try Again';
+            } finally {
+                locateBtn.disabled = false;
+            }
+        });
+    </script>
 </body>
 </html>
