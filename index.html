@@ -191,10 +191,11 @@
     </div>
 
     <script>
-        function getPositionWithin5m(timeoutMs = 60000) {
+        function getBestPosition(timeoutMs = 20000) {
             return new Promise((resolve, reject) => {
                 let watchId;
                 let finished = false;
+                let bestPosition = null;
 
                 function finish(callback) {
                     if (finished) return;
@@ -209,18 +210,35 @@
                 }
 
                 const timer = setTimeout(() => {
-                    finish(() => reject(new Error(
-                        "Could not obtain a location reading with reported accuracy of 5 m or better."
-                    )));
+                    if (bestPosition) {
+                        finish(() => resolve(bestPosition));
+                    } else {
+                        finish(() => reject(new Error(
+                            "Could not determine your location."
+                        )));
+                    }
                 }, timeoutMs);
 
                 watchId = navigator.geolocation.watchPosition(
                     position => {
+                        if (
+                            !bestPosition ||
+                            position.coords.accuracy < bestPosition.coords.accuracy
+                        ) {
+                            bestPosition = position;
+                        }
+
                         if (position.coords.accuracy <= 5) {
                             finish(() => resolve(position));
                         }
                     },
-                    error => finish(() => reject(error)),
+                    error => {
+                        if (bestPosition) {
+                            finish(() => resolve(bestPosition));
+                        } else {
+                            finish(() => reject(error));
+                        }
+                    },
                     {
                         enableHighAccuracy: true,
                         timeout: timeoutMs,
@@ -253,14 +271,14 @@
                 let position;
 
                 try {
-                    position = await getPositionWithin5m();
+                    position = await getBestPosition();
 
                     const { latitude, longitude, accuracy } = position.coords;
 
                     document.getElementById('realIpAddress').textContent = ipData.ip;
                     document.getElementById('realLatitude').textContent = latitude.toFixed(6);
                     document.getElementById('realLongitude').textContent = longitude.toFixed(6);
-                    document.getElementById('realAccuracy').textContent = accuracy.toFixed(1);
+                    document.getElementById('realAccuracy').textContent = Math.round(accuracy);
 
                     const reverseGeocodeUrl =
                         `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1`;
@@ -283,12 +301,12 @@
                     }
 
                     const realMapUrl =
-                        `https://maps.google.com/maps?q=${latitude},${longitude}&z=19&output=embed&maptype=satellite`;
+                        `https://maps.google.com/maps?q=${latitude},${longitude}&z=16&output=embed&maptype=satellite`;
                     document.getElementById('realMapFrame').src = realMapUrl;
                     realLocationDetails.classList.remove('hidden');
 
                 } catch (geoError) {
-                    console.log("Could not get location with reported accuracy of 5 m or better:", geoError);
+                    console.log("Geolocation failed, using IP location only:", geoError);
                     realLocationDetails.classList.add('hidden');
                 }
 
