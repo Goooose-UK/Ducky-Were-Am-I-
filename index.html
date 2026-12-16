@@ -191,7 +191,7 @@
     </div>
 
     <script>
-        function getBestPosition(timeoutMs = 20000) {
+        function getBestPosition(timeoutMs = 2000) {
             return new Promise((resolve, reject) => {
                 let watchId;
                 let finished = false;
@@ -248,6 +248,25 @@
             });
         }
 
+        function distanceInMeters(lat1, lon1, lat2, lon2) {
+            const earthRadius = 6371000;
+            const toRadians = degrees => degrees * Math.PI / 180;
+
+            const latitudeDifference = toRadians(lat2 - lat1);
+            const longitudeDifference = toRadians(lon2 - lon1);
+
+            const a =
+                Math.sin(latitudeDifference / 2) ** 2 +
+                Math.cos(toRadians(lat1)) *
+                Math.cos(toRadians(lat2)) *
+                Math.sin(longitudeDifference / 2) ** 2;
+
+            return 2 * earthRadius * Math.atan2(
+                Math.sqrt(a),
+                Math.sqrt(1 - a)
+            );
+        }
+
         document.getElementById('locateBtn').addEventListener('click', async () => {
             const locateBtn = document.getElementById('locateBtn');
             const locationInfo = document.getElementById('locationInfo');
@@ -259,6 +278,7 @@
 
             locateBtn.disabled = true;
             locateBtn.textContent = 'Locating...';
+            vpnWarning.style.display = 'none';
 
             try {
                 const ipResponse = await fetch('https://api.ipify.org?format=json');
@@ -327,17 +347,19 @@
                 document.getElementById('ipMapFrame').src = ipMapUrl;
                 ipLocationDetails.classList.remove('hidden');
 
-                if (position) {
-                    const realLat = position.coords.latitude.toFixed(2);
-                    const realLng = position.coords.longitude.toFixed(2);
-                    const ipLat = ipLocationData.latitude
-                        ? parseFloat(ipLocationData.latitude).toFixed(2)
-                        : null;
-                    const ipLng = ipLocationData.longitude
-                        ? parseFloat(ipLocationData.longitude).toFixed(2)
-                        : null;
+                if (
+                    position &&
+                    Number.isFinite(Number(ipLocationData.latitude)) &&
+                    Number.isFinite(Number(ipLocationData.longitude))
+                ) {
+                    const distance = distanceInMeters(
+                        position.coords.latitude,
+                        position.coords.longitude,
+                        Number(ipLocationData.latitude),
+                        Number(ipLocationData.longitude)
+                    );
 
-                    if (ipLat && ipLng && (realLat !== ipLat || realLng !== ipLng)) {
+                    if (distance > 100) {
                         vpnWarning.style.display = 'block';
                     }
                 }
