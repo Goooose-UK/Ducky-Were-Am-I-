@@ -157,7 +157,6 @@
             <div class="info-row" id="locationSource">Location</div>
 
             <div class="maps-container">
-                <!-- Real Location Section -->
                 <div class="map-container">
                     <div class="section-title">Your Real Location</div>
                     <iframe id="realMapFrame" class="map-frame" frameborder="0" scrolling="no" marginheight="0" marginwidth="0" src=""></iframe>
@@ -171,7 +170,6 @@
                     </div>
                 </div>
 
-                <!-- IP Location Section -->
                 <div class="map-container">
                     <div class="section-title">Your IP Location</div>
                     <iframe id="ipMapFrame" class="map-frame" frameborder="0" scrolling="no" marginheight="0" marginwidth="0" src=""></iframe>
@@ -191,7 +189,47 @@
             Your IP is not saved in anyway
         </div>
     </div>
+
     <script>
+        function getPositionWithin5m(timeoutMs = 60000) {
+            return new Promise((resolve, reject) => {
+                let watchId;
+                let finished = false;
+
+                function finish(callback) {
+                    if (finished) return;
+                    finished = true;
+                    clearTimeout(timer);
+
+                    if (watchId !== undefined) {
+                        navigator.geolocation.clearWatch(watchId);
+                    }
+
+                    callback();
+                }
+
+                const timer = setTimeout(() => {
+                    finish(() => reject(new Error(
+                        "Could not obtain a location reading with reported accuracy of 5 m or better."
+                    )));
+                }, timeoutMs);
+
+                watchId = navigator.geolocation.watchPosition(
+                    position => {
+                        if (position.coords.accuracy <= 5) {
+                            finish(() => resolve(position));
+                        }
+                    },
+                    error => finish(() => reject(error)),
+                    {
+                        enableHighAccuracy: true,
+                        timeout: timeoutMs,
+                        maximumAge: 0
+                    }
+                );
+            });
+        }
+
         document.getElementById('locateBtn').addEventListener('click', async () => {
             const locateBtn = document.getElementById('locateBtn');
             const locationInfo = document.getElementById('locationInfo');
@@ -201,42 +239,31 @@
             const realLocationDetails = document.getElementById('realLocationDetails');
             const ipLocationDetails = document.getElementById('ipLocationDetails');
 
-            // Disable button during request
             locateBtn.disabled = true;
             locateBtn.textContent = 'Locating...';
 
             try {
-                // First get the IP address
                 const ipResponse = await fetch('https://api.ipify.org?format=json');
                 const ipData = await ipResponse.json();
                 ipAddressElement.textContent = ipData.ip;
 
-                // Get IP-based location
                 const ipLocationResponse = await fetch(`https://ipapi.co/${ipData.ip}/json/`);
                 const ipLocationData = await ipLocationResponse.json();
 
-                // First try to get exact location from browser
                 let position;
-                try {
-                    position = await new Promise((resolve, reject) => {
-                        navigator.geolocation.getCurrentPosition(resolve, reject, {
-                            enableHighAccuracy: true,
-                            timeout: 10000,
-                            maximumAge: 0
-                        });
-                    });
 
-                    // If we got exact location
+                try {
+                    position = await getPositionWithin5m();
+
                     const { latitude, longitude, accuracy } = position.coords;
 
-                    // Set real location data
                     document.getElementById('realIpAddress').textContent = ipData.ip;
                     document.getElementById('realLatitude').textContent = latitude.toFixed(6);
                     document.getElementById('realLongitude').textContent = longitude.toFixed(6);
-                    document.getElementById('realAccuracy').textContent = Math.round(accuracy);
+                    document.getElementById('realAccuracy').textContent = accuracy.toFixed(1);
 
-                    // Create reverse geocoding URL for address
-                    const reverseGeocodeUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1`;
+                    const reverseGeocodeUrl =
+                        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1`;
 
                     try {
                         const addressResponse = await fetch(reverseGeocodeUrl);
@@ -246,7 +273,8 @@
                             const address = addressData.address;
                             document.getElementById('realAddress').textContent =
                                 `${address.road || ''} ${address.house_number || ''}`.trim();
-                            document.getElementById('realPostcode').textContent = address.postcode || 'Unknown';
+                            document.getElementById('realPostcode').textContent =
+                                address.postcode || 'Unknown';
                         }
                     } catch (addressError) {
                         console.log("Could not get address details:", addressError);
@@ -254,43 +282,48 @@
                         document.getElementById('realPostcode').textContent = 'Unknown';
                     }
 
-                    // Create Google Maps URL with exact location (satellite view)
-                    const realMapUrl = `https://maps.google.com/maps?q=${latitude},${longitude}&z=16&output=embed&maptype=satellite`;
+                    const realMapUrl =
+                        `https://maps.google.com/maps?q=${latitude},${longitude}&z=19&output=embed&maptype=satellite`;
                     document.getElementById('realMapFrame').src = realMapUrl;
                     realLocationDetails.classList.remove('hidden');
 
                 } catch (geoError) {
-                    console.log("Geolocation failed, using IP location only:", geoError);
-                    // Hide real location details if geolocation fails
+                    console.log("Could not get location with reported accuracy of 5 m or better:", geoError);
                     realLocationDetails.classList.add('hidden');
                 }
 
-                // Set IP location data
                 document.getElementById('ipLocationIp').textContent = ipData.ip;
-                document.getElementById('ipLatitude').textContent = ipLocationData.latitude || 'Unknown';
-                document.getElementById('ipLongitude').textContent = ipLocationData.longitude || 'Unknown';
-                document.getElementById('ipCountry').textContent = ipLocationData.country_name || 'Unknown';
-                document.getElementById('ipCity').textContent = ipLocationData.city || 'Unknown';
-                document.getElementById('ipPostcode').textContent = ipLocationData.postal || 'Unknown';
+                document.getElementById('ipLatitude').textContent =
+                    ipLocationData.latitude || 'Unknown';
+                document.getElementById('ipLongitude').textContent =
+                    ipLocationData.longitude || 'Unknown';
+                document.getElementById('ipCountry').textContent =
+                    ipLocationData.country_name || 'Unknown';
+                document.getElementById('ipCity').textContent =
+                    ipLocationData.city || 'Unknown';
+                document.getElementById('ipPostcode').textContent =
+                    ipLocationData.postal || 'Unknown';
 
-                // Create Google Maps URL with IP-based location (satellite view)
-                const ipMapUrl = `https://maps.google.com/maps?q=${ipLocationData.latitude},${ipLocationData.longitude}&z=14&output=embed&maptype=satellite`;
+                const ipMapUrl =
+                    `https://maps.google.com/maps?q=${ipLocationData.latitude},${ipLocationData.longitude}&z=14&output=embed&maptype=satellite`;
                 document.getElementById('ipMapFrame').src = ipMapUrl;
                 ipLocationDetails.classList.remove('hidden');
 
-                // Check if locations don't match (possible VPN/proxy)
                 if (position) {
                     const realLat = position.coords.latitude.toFixed(2);
                     const realLng = position.coords.longitude.toFixed(2);
-                    const ipLat = ipLocationData.latitude ? parseFloat(ipLocationData.latitude).toFixed(2) : null;
-                    const ipLng = ipLocationData.longitude ? parseFloat(ipLocationData.longitude).toFixed(2) : null;
+                    const ipLat = ipLocationData.latitude
+                        ? parseFloat(ipLocationData.latitude).toFixed(2)
+                        : null;
+                    const ipLng = ipLocationData.longitude
+                        ? parseFloat(ipLocationData.longitude).toFixed(2)
+                        : null;
 
                     if (ipLat && ipLng && (realLat !== ipLat || realLng !== ipLng)) {
                         vpnWarning.style.display = 'block';
                     }
                 }
 
-                // Show original location info
                 locationSourceElement.textContent = "Location";
                 locationInfo.classList.remove('hidden');
                 locateBtn.textContent = 'Find Again';
